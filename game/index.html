@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>PULAU SENJA — Koloni Pesisir</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d2b36;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #22303a; }
+  #page { width: 1280px; height: 720px; margin: 0 auto; background: #f4ead8;
+    display: flex; flex-direction: column; }
+  /* ---- top HUD ---- */
+  #hud { height: 64px; flex: 0 0 64px; background: #1d2b36; color: #f4ead8;
+    display: flex; align-items: center; gap: 14px; padding: 0 14px; }
+  #hud .title { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #ffb347; white-space: nowrap; }
+  #hud .title small { display: block; font-size: 11px; font-weight: 600; color: #9fc4e8; letter-spacing: 2px; }
+  .pill { background: #2a3d4d; border-radius: 8px; padding: 6px 10px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #hud-season { color: #fff; }
+  .res { display: flex; gap: 8px; margin-left: auto; }
+  .res .pill { font-size: 16px; }
+  .res .pill.full { background: #7a4a12; }
+  .res .pill span { font-weight: 400; color: #c9d6de; font-size: 12px; display: block; line-height: 1; }
+  #hud .res .pill span[id^="res-"], #hud .res .pill span#hud-pop { font-size: 17px; font-weight: 800; color: #f4ead8; }
+  .ctl { display: flex; gap: 6px; }
+  .ctl button, #btn-build { background: #2a3d4d; color: #f4ead8; border: 1px solid #4a6172;
+    border-radius: 8px; padding: 7px 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .ctl button.on { background: #ff8c42; border-color: #ff8c42; color: #1d2b36; }
+  #btn-build { background: #ff8c42; border-color: #ff8c42; color: #1d2b36; }
+  /* ---- main row ---- */
+  #main { flex: 1; display: flex; min-height: 0; }
+  #map-wrap { position: relative; width: 960px; height: 640px; flex: 0 0 960px; }
+  #map { display: block; width: 960px; height: 640px; cursor: crosshair; }
+  #banner { position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+    background: rgba(29,43,54,0.92); color: #ffe9b0; font-size: 14px; font-weight: 700;
+    padding: 7px 14px; border-radius: 8px; max-width: 700px; text-align: center; pointer-events: none; }
+  #banner.storm { background: rgba(120,20,20,0.92); color: #fff; }
+  #notice { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    background: rgba(120,20,20,0.92); color: #fff; font-size: 14px; font-weight: 700;
+    padding: 6px 12px; border-radius: 8px; pointer-events: none; transition: opacity 0.3s; }
+  /* ---- build menu, floating over the map ---- */
+  #build-menu { position: absolute; left: 12px; top: 48px; width: 296px; background: rgba(244,234,216,0.97);
+    border: 2px solid #c9b48a; border-radius: 10px; padding: 10px; display: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35); }
+  #build-menu.open { display: block; }
+  #build-menu h2 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  #build-menu h2 button { background: none; border: none; font-size: 16px; cursor: pointer; }
+  .build-card { display: block; width: 100%; text-align: left; background: #fffdf6; border: 2px solid #d8c9a3;
+    border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; cursor: pointer; font-family: inherit; }
+  .build-card.selected { border-color: #ff8c42; background: #fff1df; }
+  .bc-icon { font-size: 18px; margin-right: 6px; }
+  .bc-name { font-weight: 800; font-size: 15px; }
+  .bc-cost { float: right; font-weight: 700; font-size: 13px; color: #7a5230; }
+  .bc-desc { display: block; font-size: 12px; color: #6b7a86; margin-top: 2px; }
+  /* ---- right panel ---- */
+  #panel { width: 320px; flex: 0 0 320px; background: #f4ead8; border-left: 2px solid #c9b48a;
+    padding: 10px 12px; overflow: hidden; display: flex; flex-direction: column; }
+  #panel h2 { margin: 2px 0 6px; font-size: 15px; letter-spacing: 1px; color: #7a5230; }
+  .colonist { padding: 5px 6px; background: #fffdf6;
+    border: 1px solid #e0d3ae; border-radius: 7px; margin-bottom: 5px; font-size: 13px; }
+  .c-line { display: flex; gap: 6px; align-items: baseline; }
+  .c-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; align-self: center; }
+  .colonist b { font-size: 14px; }
+  .c-job { color: #5a6b76; }
+  .c-state { font-weight: 700; color: #2a6b3a; padding: 1px 0 0 16px; }
+  .c-summary { font-size: 12px; color: #6b7a86; padding: 2px 4px; }
+  #event-log { font-size: 13px; line-height: 1.45; }
+  #event-log div { padding: 3px 0; border-bottom: 1px dashed #d8c9a3; }
+  #event-log b { color: #7a5230; }
+  /* ---- bottom bar ---- */
+  #bar { height: 16px; flex: 0 0 16px; background: #1d2b36; color: #9fc4e8; font-size: 11px;
+    display: flex; align-items: center; padding: 0 10px; gap: 16px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="page">
+  <header id="hud">
+    <div class="title">PULAU SENJA<small>KOLONI PESISIR</small></div>
+    <div class="pill" id="hud-day">Hari 1</div>
+    <div class="pill" id="hud-season">Musim Kemarau</div>
+    <div class="pill" id="hud-clock">Pagi</div>
+    <div class="res">
+      <div class="pill"><span>Kayu 🪵</span><span id="res-kayu">60</span></div>
+      <div class="pill"><span>Batu 🪨</span><span id="res-batu">30</span></div>
+      <div class="pill"><span>Makanan 🌽</span><span id="res-makanan">40</span></div>
+      <div class="pill"><span>Emas 🪙</span><span id="res-emas">10</span></div>
+      <div class="pill"><span>Warga 👥</span><span id="hud-pop">6/6</span></div>
+    </div>
+    <div class="ctl">
+      <button id="btn-pause">⏸ Jeda</button>
+      <button data-speed="1" class="on">▶ 1×</button>
+      <button data-speed="2">▶▶ 2×</button>
+      <button data-speed="3">▶▶▶ 3×</button>
+      <button id="btn-sound">🔊 Suara</button>
+      <button id="btn-build">🔨 Bangun (B)</button>
+    </div>
+  </header>
+  <div id="main">
+    <div id="map-wrap">
+      <canvas id="map" width="960" height="640" aria-label="PULAU SENJA: settlement top-down di teluk tropis"></canvas>
+      <div id="banner">Kemarau: Panas terik, ladang tumbuh lambat</div>
+      <div id="build-menu" class="open">
+        <h2>🔨 Menu Bangun <button id="btn-close-menu" aria-label="Tutup">✕</button></h2>
+        <div id="build-cards"></div>
+      </div>
+      <div id="notice"></div>
+    </div>
+    <aside id="panel">
+      <h2>👥 WARGA KOLONI</h2>
+      <div id="colonist-list"></div>
+      <h2>📜 CATATAN HARIAN</h2>
+      <div id="event-log"></div>
+    </aside>
+  </div>
+  <footer id="bar">
+    <span>Klik petak untuk membangun · B = menu bangun · Spasi = jeda · 1/2/3 = kecepatan · M = suara</span>
+    <span style="margin-left:auto">Pondok +4 warga · Gudang +300 simpanan · Makan 1/hari per warga</span>
+  </footer>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
